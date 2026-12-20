@@ -8,3 +8,9 @@
 - Never commit secrets. When introducing a database, keep migrations under source control and enforce Row-Level Security for personal data.
 - Do not commit, push or deploy without explicit approval.
 - Do not start subsequent development steps without approval.
+
+## Architecture documentation
+
+- Maintain [the architecture overview](docs/architecture/overview.md), relevant specifications and diagrams alongside significant architectural changes. Record decisions in ADRs under docs/decisions.
+- Keep Mermaid source in Git inside Markdown. Label planned and implemented elements distinctly. Reconcile diagrams with actual code and access boundaries.
+- Omit credentials and sensitive infrastructure details. Validate Mermaid syntax where practical and check links before declaring any architectural implementation step complete.

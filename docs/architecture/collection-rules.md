@@ -1,6 +1,6 @@
 # What should the collector see?
 
-Proposed decision rules for [the database specification](database.md). Evaluate against the current owner's live data and a consistent catalogue snapshot. Keep these as pure domain decisions over ordinary values, independent of database clients. Return facts, recommendation, reasons and evidence separately.
+Decision rules for the planned implementation for [the database specification](database.md). Evaluate against the current owner's live data and a consistent catalogue snapshot. Keep these as pure domain decisions over ordinary values, independent of database clients. Return facts, recommendation, reasons and evidence separately.
 
 ## A scan in a shop
 
@@ -10,29 +10,31 @@ Proposed decision rules for [the database specification](database.md). Evaluate 
 
 | Label | Positive evidence and presentation |
 | --- | --- |
-| Owned | Count owned holdings by exact release. Separately report “Owned in another edition of this title” with the actual variant and format. Only a received copy counts. |
-| Ordered or Pledged | Show the matching non-received holding state and count. Keep existing copies visible. Neither completes a goal. |
+| Owned | Count owned holdings by exact release. Separately report “Owned in another edition of this title” with the actual variant and format. Count only state owned. Show other language and format copies by name. |
+| Previously owned | Returned, sold, gifted, lost or disposed. Preserve receipt evidence even when the date is unknown. Never count these copies. |
+| Cancelled | A commitment ended before receipt. Neither previously owned nor pending. Refund status comes from actual repayments. |
+| Ordered or Pledged | Show only matching ordered or pledged rows and counts. Keep existing copies visible. Neither completes a goal. |
 | Entitled | A live right awaiting claim or release. Show the library and action if known. A fulfilled right is history alongside its copy. A revoked right provides no claim. |
 | Awaiting claim | The right is claimable. Suggest claiming before buying another copy. |
 | Awaiting release | A promised holding or digital right explicitly awaits release. Publication news alone cannot create a personal commitment. |
 | Needed | Explicit needed intent or an active, unsatisfied goal where this release qualifies. When supply is pending show “Needed · already ordered” or “Claim pending” and suppress a duplicate buy suggestion. |
-| Wanted | Explicit wanted intent. May coexist with ownership, for example when seeking another copy. |
+| Wanted | Explicit wanted intent. Does not make a non-preferred version an acceptable substitute. May coexist with ownership, for example when seeking another copy. |
 | Interested | Explicit interest without commitment. Do not infer a missing required copy. |
 | Not interested | Explicit refusal or applicable not_interested goal. Hide purchase prompts while retaining historical facts. |
 | Unclassified | No decision or an explicit instruction to defer. Distinguish an identified but unclassified release from an unknown product. |
 
-A new pledge can later become ordered, awaiting release or owned. Each unit has one current delivery state. Distinct units and rights can show multiple states simultaneously. Preserve purchase origin such as crowdfunding when delivery changes. Never suggest buying when the scanned unit is already owned unless the user has explicitly requested another. An unavailable historical release can still be found second-hand.
+A new pledge can later become ordered, awaiting release, owned or cancelled. Receipt cannot be undone by a refund. Leaving the collection changes the current state while preserving receipt and purchase history. Each unit has one current delivery state. Distinct units and rights can show multiple states simultaneously. Preserve purchase origin such as crowdfunding when delivery changes. Never suggest buying when the scanned unit is already owned unless the user has explicitly requested another. An unavailable historical release can still be found second-hand.
 
 ## Preferences and completeness
 
-Apply the first explicit preference in this order — exact release, product for this medium, product for either medium, then the highest priority applicable goal (lowest number). Within a goal, an exact variant selector outranks a category match. Resolve distinct goals independently for progress and expose disagreements. Skipped titles outside a selection have no rule. A row with unclassified suppresses automatic recommendations. Removing it resumes inheritance. Changing a decision never edits ownership or evidence.
+Apply the first explicit preference in this order — exact release, product for this medium, product for either medium, then the highest priority applicable goal (lowest number), finally unclassified. Within a goal, an exact variant selector outranks a category match. Resolve distinct goals independently for progress and expose disagreements. Skipped titles outside a selection have no rule. A row with unclassified suppresses automatic recommendations. Removing it resumes inheritance. Changing a decision never edits ownership or evidence.
 
 For active goals construct the denominator as follows.
 
 1. Take distinct products in the edition or range, intersecting selected_titles with goal_titles. Physical and digital title scopes require a known published issue of that medium. Include historical issues. Keep announcements, unresolved evidence and cancelled-only titles outside the published denominator with separate counts. A published issue has a past or present published_on or current, out_of_print or discontinued status. Reject future publication dates paired with already-published states.
 2. For any variant, one eligible version satisfies a title. For preferred, count preferred copies first, then permitted alternatives. For exclusive, accept only selected variants. For all_variants enumerate one requirement per published variant, never per reprint. Apply preferences before finalising requirements. Explicit not_interested excludes that candidate, excluding a slot only when all candidates are deliberately excluded. Report exclusions separately. Explicit needed on an otherwise excluded release creates an individual target. Wanted or interested changes the recommendation without adding a mandatory slot. An explicitly accepted alternative via needed can fulfil the title slot if owned, without rewriting the goal. Standalone targets outside that goal remain separate.
 3. Physical_only or digital_only requires one copy of that medium. Either needs one of the two. Both requires an acceptable copy in **each** medium, potentially different variants for title-level goals. If one required medium is undocumented, mark the slot unresolved. Physical_with_complimentary counts physical completion and separately tracks outstanding free digital rights. It never implies digital ownership or a requirement to buy a PDF.
-4. For each slot count at most once even with duplicates. Show fulfilled / eligible published slots, plus unresolved, excluded, announced and pending counts with reasons. Pending can overlap missing. Example — two identical books and an ordered third title against three titles yield 1/3 with one pending. An empty denominator means no eligible releases, never 100%. Do not declare completion with unresolved requirements. Paused and stopped goals retain progress without prompting purchases. Unclassified goals make no recommendation.
+4. For each slot count at most once even with duplicates. Group reprints and translations into the same requirement for that title or variant and required medium. Only currently owned qualifying holdings fulfil it. Mark an unfilled confirmed requirement missing when no commitment or right is pending. Separate previous ownership from that gap. Label acceptable alternatives explicitly and distinguish them from preferred copies. Show fulfilled / eligible published slots, plus unresolved, excluded, announced and pending counts with reasons. Pending can overlap missing. Example — two identical books and an ordered third title against three titles yield 1/3 with one pending. An empty denominator means no eligible releases, never 100%. Do not declare completion with unresolved requirements. Paused and stopped goals retain progress without prompting purchases. Unclassified goals make no recommendation.
 
 ## Variant evidence
 
@@ -50,7 +52,7 @@ Unknown or conflicting evidence for even one eligible preferred choice blocks ab
 
 ## Acceptance examples
 
-These are illustrative fixtures supplied by the owner. No verified publication claims or catalogue inserts are implied. Use a provisional format such as hardcover in tests only when a format has not been supplied.
+See the [decision flow](diagrams/collection-decisions.md) and [acquisition lifecycle](diagrams/acquisition-lifecycle.md). These are illustrative fixtures supplied by the owner. No verified publication claims or catalogue inserts are implied. Use a provisional format such as hardcover in tests only when a format has not been supplied.
 
 | Scenario | Expected result |
 | --- | --- |
@@ -60,3 +62,11 @@ These are illustrative fixtures supplied by the owner. No verified publication c
 | Lands of RuneQuest: Sartar | One real Standard hardcover plus a Collector's Edition variant with confirmed_absent intention only. Source is the owner's report of Chaosium's response. Leave the date unknown unless supplied. Accept Leatherette under the collector category for titles where editorially equivalent. A preferred collector goal allowing Standard on confirmed absence reports “Alternative acceptable”. Owning Standard then fulfils the title. Other RuneQuest titles remain unchanged. |
 | Same RuneQuest case with no confirmation | Remove the evidence. Standard remains real. Report “Preferred variant unconfirmed”, pending review. Do not mark a fictitious Collector's release missing. A personal needed override can select Standard now. |
 | Book with a Bits and Mortar PDF | One owned hardcover, separate right awaiting claim. Display “Physical owned · PDF entitled · Awaiting claim”. Both remains incomplete until a single linked digital copy is recorded. Replaying the claim creates no second copy. |
+| Sell an entire game collection | Mark each owned copy sold. Three previously fulfilled titles now show 0/3 for that active goal, with history and costs intact. Stopping the goal silences prompts separately. |
+| Return a £30 book | Mark returned and retain the received date. Previously owned, missing if still required. Gross £30 until and after repayment. A later £30 refund changes net to £0. |
+| Keep a partially refunded book | £40 purchase, £5 and £3 repayments on separate dates. Gross £40, refunded £8, net £32. Still owned and complete. |
+| Cancel a crowdfunding pledge | Cancel the unreceived commitment. Remove the pending label. A recorded £60 payment stays £60 net until an actual repayment is entered. |
+| Buy an identical reprint | Add a second copy against the existing release, even after an ISBN change alone. Two copies, one fulfilled title. |
+| Own the French issue | French and English issues of one variant are distinct releases. Owning French fulfils 1/1 language-neutral requirement. English scan still reports zero exact copies. |
+| Want Standard but collect Sketch exclusively | Standard can be wanted and even owned without satisfying Sketch. Show Wanted for Standard and missing Sketch until an eligible copy is owned. |
+| Own a Dragonbane box | Show overlapping content where documented. The separate hardcover remains unowned and gets no portion of the box price. |

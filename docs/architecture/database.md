@@ -1,6 +1,6 @@
-# Database specification · Step 2B
+# Database specification · Step 2B.1
 
-**Proposed for review.** PostgreSQL 17 is the authority. SQLite will eventually cache the collector's working set. No application relations, policies, functions or migrations exist yet.
+**Accepted architecture, proposed schema.** 27 tables — 17 shared and 10 personal, including the proposed refund relation. PostgreSQL 17 is the authority. SQLite will eventually cache the collector's working set. No application relations, policies, functions or migrations exist yet.
 
 [Relationship diagram](#relationship-diagram) · [Collection rules](collection-rules.md) · [Security, sync and tests](database-operations.md) · [Decisions](../decisions/003-database.md)
 
@@ -38,13 +38,25 @@ Business uniqueness below applies to live rows via partial unique indexes where 
 | variant_categories · reusable preference vocabulary | code text, label text | Unique code, e.g. sketch, collector, leatherette |
 | variants · publisher wording, even for a proposed version | product_id uuid → products, label text, category_id uuid? → variant_categories | Unique product_id + label. Preserve original spelling |
 | formats · presentation | code text, label text, medium text | Unique code. medium in physical, digital. Hardback and hardcover can use one code |
-| releases · concrete announced or published issue | variant_id uuid → variants, format_id uuid → formats, issue_key text, published_on date?, availability text, source text?, confirmed_on date?, notes text? | Unique variant_id + format_id + issue_key. Allowed availability announced, current, out_of_print, discontinued, cancelled, unknown |
+| releases · concrete announced or published issue | variant_id uuid → variants, format_id uuid → formats, issue_key text, language_tag text?, published_on date?, availability text, source text?, confirmed_on date?, notes text? | Unique variant_id + format_id + issue_key. Allowed availability announced, current, out_of_print, discontinued, cancelled, unknown |
 | variant_intentions · current evidence about a prospective version | variant_id uuid → variants, state text, source text?, confirmed_on date?, notes text? | Unique variant_id. State unknown, announced, not_planned, confirmed_absent, cancelled |
 | release_identifiers · printed or external lookup key | release_id uuid → releases, kind text, raw_value text, lookup_value text, issuer text? | Unique release_id + kind + lookup_value + coalesced issuer. Never unique across releases |
 | release_images · ordered cover or detail reference | release_id uuid → releases, object_path text, alt_text text, position integer | Unique release_id + position, position ≥ 0. First image is primary |
 | product_links · directed relationship | from_id uuid → products, to_id uuid → products, kind text, notes text? | Different endpoints, unique from_id + to_id + kind. Types includes_product, overlaps_content, requires, replaces, related |
 
-A product can have zero or many publishers, editions, ranges and variants. Editions and ranges are independent. Releases inherit the product through their variant. Use a per-title default variant labelled Standard when supported by evidence. For an unknown designation use an explicitly unclassified label with no category. Avoid inventing a format for a rumour. The issue key is a stable editorial discriminator for reprints or territories, e.g. first-uk. Exclude mutable price, date and barcode from identity. A second format or separate printing can reuse a variant. A different cover sold as a distinct version can have its own variant.
+A product can have zero or many publishers, editions, ranges and variants. Editions and ranges are independent. Releases inherit the product through their variant. Use a per-title default variant labelled Standard when supported by evidence. For an unknown designation use an explicitly unclassified label with no category. Avoid inventing a format for a rumour. The issue key is a stable editorial discriminator for reprints or territories, e.g. first-uk. Exclude mutable price, date and barcode from identity. A second format can reuse a variant. Once assigned, the issue key is immutable. Do not derive it from the current language spelling, identifier, title, price or publication date.
+
+### Release identity
+
+| Change | Editorial treatment |
+| --- | --- |
+| Identical printing or minor typo fixes | Reuse the release and its goal slot. Record another copy only if acquired. |
+| Replacement ISBN alone | May reuse the release after checking presentation and contents. Keep both searchable identifier rows, including obsolete codes. |
+| Distinct cover sold as a variant | Separate variant and release. |
+| Another language, physical format or substantial revision | Separate release. Reuse the variant when its designation is unchanged. Give distinct issues of the same format and variant distinct stable keys. |
+| New game edition | Normally create a new product. Review cross-compatible works individually. |
+
+Use a nullable, validated [BCP 47](https://www.rfc-editor.org/rfc/rfc5646) tag such as `fr-CA`. Reject blank tags, normalise casing on input and compare case-insensitively. Null means unknown, including historical material. Never default to English. Correcting catalogue metadata does not change identity. Language is a release attribute, not a slot dimension. A future ordered language preference could rank matching releases and flag unknowns for confirmation without adding mandatory copies.
 
 Record intention without any release. Missing evidence reads as unknown. A concrete announcement can create a release when the variant and format are identified. An announcement alone cannot establish ownership. Reject confirmed absence of an ever-produced variant if published evidence exists for that exact title and variant. Resolve contradictory reports by editorial review, retaining historical releases. Cancellation of a plan does not withdraw prior issues. Preserve the source and date when revising a decision. For later printings needing independent plans, revisit intention granularity.
 
@@ -55,8 +67,9 @@ Identifiers are optional and many per release. Keep leading zeros. Normalise ISB
 | Table and meaning | Columns beyond common and owner fields | Additional constraints |
 | --- | --- | --- |
 | purchases · one transaction | retailer text?, purchased_on date?, currency text?, total numeric(16,4)?, method text?, notes text? | Validate amount and currency |
+| refunds · one payment returned | purchase_id uuid → purchases, refunded_on date, amount numeric(16,4), notes text? | Positive finite amount in original transaction currency. Multiple rows per purchase, including same day and amount |
 | purchase_items · one unit or reward | purchase_id uuid → purchases, product_id uuid? → products, release_id uuid? → releases, price numeric(16,4)?, method text?, notes text? | Exactly one catalogue target. Price uses parent currency |
-| holdings · one promised or received copy | release_id uuid → releases, item_id uuid? → purchase_items, entitlement_id uuid? → entitlements, state text, received_on date?, location text?, notes text? | State pledged, ordered, awaiting_release, owned. Unique non-null item_id and unique non-null entitlement_id separately. At most one source |
+| holdings · one promised or received copy | release_id uuid → releases, item_id uuid? → purchase_items, entitlement_id uuid? → entitlements, state text, received_on date?, state_changed_on date?, state_reason text?, location text?, notes text? | State pledged, ordered, awaiting_release, owned, cancelled, returned, sold, gifted, lost, disposed. Unique non-null item_id and unique non-null entitlement_id separately. At most one source |
 | entitlements · one right to a digital copy | release_id uuid → releases, item_id uuid? → purchase_items, state text, library text?, notes text? | Digital only. Unique non-null item_id. State awaiting_release, awaiting_claim, fulfilled, revoked |
 | preferences · explicit purchase decision | product_id uuid? → products, release_id uuid? → releases, medium text?, intent text, notes text? | Exactly one target. medium null, physical or digital, null for release. Unique release or product + coalesced medium. Intent needed, wanted, interested, not_interested, unclassified |
 | goals · collecting policy | edition_id uuid? → game_editions, range_id uuid? → product_ranges, scope text, activity text, medium_rule text, strategy text, priority integer | Exactly one target. Unique owner + priority, priority ≥ 0. Values below |
@@ -70,7 +83,19 @@ Choice role is preferred or alternative. Fallback is null for preferred and requ
 
 ### Money, copies and delivery
 
-One purchase has zero to many lines while being recorded. Use one line per unit, including multiple identical copies. An unresolved product-level line can be refined to a release. A line with a known title must resolve only within that title. Match linked releases exactly when specified. Require a digital release for an entitlement. For a line choose one direct holding or one entitlement, never both. A fulfilled right has exactly one linked owned holding of the same release and owner. Create it atomically on claim. Lock the source line or right to prevent concurrent double claims. Revoke an unfulfilled right without granting a copy. An owned copy may exist with no receipt. Only owned rows may have received_on. Use location for a shelf or digital library reference, never PDF bytes or credentials.
+One purchase has zero to many lines while being recorded. Use one line per unit, including multiple identical copies. An unresolved product-level line can be refined to a release. A line with a known title must resolve only within that title. Match linked releases exactly when specified. Require a digital release for an entitlement. For a line choose one direct holding or one entitlement, never both. A fulfilled right has exactly one linked holding of the same release and owner, initially owned. Later disposal preserves the link and cannot reopen the claim. Create it atomically on claim. Lock the source line or right to prevent concurrent double claims. Revoke an unfulfilled right without granting a copy. An owned copy may exist with no receipt. Allow received_on for owned, returned, sold, gifted, lost and disposed only. Preserve it on exit, even if null because the original date is unknown. Never set it for pending or cancelled commitments. When both dates exist require state_changed_on ≥ received_on. Record the latest optional transition date and reason independently of server write time.
+
+### History and refunds
+
+A commitment may become owned on receipt or cancelled before receipt. A received copy can become returned, sold, gifted, lost or disposed. Only owned counts now. Retain the original holding ID, receipt date, source, last known location, purchase lines and prices. A reacquisition is a new holding. These transitions never set deleted_at. One current state cannot reconstruct earlier transitions, repeated losses or historical snapshots. See [lifecycles](diagrams/acquisition-lifecycle.md).
+
+Add one refund row per actual repayment, even for cancelled pledges. A scalar on purchases would overwrite partial refunds. Enforce (user_id,purchase_id) → purchases(user_id,id) and owner RLS. Index (user_id,purchase_id,refunded_on). Reuse the refund UUID on retries. Do not infer repayments from returns or edit original amounts. Lock the purchase and check cumulative refunds on every change to payments or lines. Require an original currency and preserve it once money is recorded. Proposed guard — reject refunds above known original expenditure. If gross is unknown, show refunded amount separately and defer net and full/partial classification until gross is known. Revalidate when completed.
+
+Gross uses the original transaction rule below. Sum live repayments once per purchase before joining any lines. Net = gross − refunds. A positive refund less than gross is partial, equality with positive gross is full. Neither affects ownership. No tax ledger, currency conversion, resale revenue or allocation to lines is proposed.
+
+### Digital locations and cost
+
+Use location for a shelf or digital library reference, never PDF bytes or credentials.
 
 Method is optional text at transaction and line level. A line overrides its parent. Suggested codes include retail, standalone_pdf, complimentary, discounted_bundle, bits_and_mortar, crowdfunding, gift, second_hand and free_download. A complimentary physical-book PDF is a separate zero-price digital line with a right or direct digital holding. Multiple rewards share one pledge transaction. Never infer a PDF from the book. An outstanding right can point to DriveThruRPG, a publisher account or a crowdfunding service. A downloaded copy may instead reference local storage.
 
@@ -78,50 +103,14 @@ Count a known transaction total once, even if item allocations differ due to tax
 
 A discovery is private before and after resolution. Link it to the chosen product only after confirmation. If absent from the catalogue, retain the observation until an authorised editor creates that product. Preserve the original photo and observed price. Linking confers neither ownership nor publication rights.
 
+### Containment
+
+Use includes_product for an actual component with a catalogue identity, overlaps_content for shared material and related for association alone. Record unlisted components descriptively until modelled. No link creates a holding, right, completion credit or allocated cost. An owned Dragonbane box can supply equivalent content without granting the separately published hardcover. Future release-level links could specify component issue, quantity and evidence for an informational “available in box” label. Ownership propagation remains out of scope.
+
 ### Index plan
 
 Use B-tree PKs, parent keys and the scoped partial unique keys above. Index each referencing FK unless already a leading prefix, including reverse membership lookups and the target of product_links. Use owner first for private lookups and composite references. Add live indexes on release_identifiers(lookup_value,kind,release_id), products(lower(title)), variants(product_id,category_id), holdings(user_id,release_id,state), entitlements(user_id,release_id,state), purchases(user_id,purchased_on,id) and discoveries(user_id,discovered_on,id). Index unresolved discoveries by owner and barcode when present. Support owner-filtered full recovery including tombstones. Use the change feed index described in operations for deltas. Measure plans before adding fuzzy search, extra status indexes or denormalised counts.
 
 ## Relationship diagram
 
-Each link represents a foreign key. Optional targets on a single row obey the exclusive choices above. All nine personal relations also reference auth.users directly.
-
-```mermaid
-erDiagram
-    game_systems ||--o{ game_editions : defines
-    game_editions ||--o{ product_editions : supports
-    products ||--o{ product_editions : matches
-    publishers ||--o{ product_publishers : publishes
-    products ||--o{ product_publishers : credits
-    publishers |o--o{ product_ranges : labels
-    product_ranges ||--o{ range_memberships : groups
-    products ||--o{ range_memberships : joins
-    product_types |o--o{ products : classifies
-    products ||--o{ product_links : source
-    products ||--o{ product_links : target
-    products ||--o{ variants : defines
-    variant_categories |o--o{ variants : normalises
-    variants ||--o| variant_intentions : evidence
-    variants ||--o{ releases : issued
-    formats ||--o{ releases : presents
-    releases ||--o{ release_images : depicts
-    releases ||--o{ release_identifiers : indexed
-    products |o--o{ discoveries : resolves
-    products |o--o{ preferences : title
-    releases |o--o{ preferences : issue
-    game_editions |o--o{ goals : edition
-    product_ranges |o--o{ goals : range
-    goals ||--o{ goal_titles : selects
-    products ||--o{ goal_titles : selected
-    goals ||--o{ goal_variants : ranks
-    variant_categories |o--o{ goal_variants : category
-    variants |o--o{ goal_variants : exact
-    purchases ||--o{ purchase_items : contains
-    products |o--o{ purchase_items : provisional
-    releases |o--o{ purchase_items : specified
-    releases ||--o{ holdings : copies
-    releases ||--o{ entitlements : rights
-    purchase_items |o--o| holdings : direct
-    purchase_items |o--o| entitlements : grants
-    entitlements |o--o| holdings : fulfilled
-```
+The [shared catalogue](diagrams/catalogue-model.md) and [personal records](diagrams/personal-data-model.md) diagrams together cover the schema. Optional endpoints follow the exclusive choices specified above.

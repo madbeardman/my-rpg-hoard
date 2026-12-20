@@ -1,7 +1,32 @@
-# Step 1A architecture
+# My RPG Hoard architecture
 
-The Expo Router screen in apps/mobile and the Next.js App Router page in apps/web both import @hoard/domain. The package has no platform dependencies. It supplies the application name, version and a formatter for product counts. The zero on both screens is sample input. No user data is stored or transmitted.
+A collector in a shop needs to know what they own, what is on order and whether the item in hand fits their goals. The phone is the primary interface. The desktop companion will support larger catalogue and collection edits.
 
-Each app reads its own build mode. React Native uses the system color scheme, safe areas and a scrollable layout for larger text. Tailwind uses the browser's preferred color scheme. The mobile app targets Android and iOS. Next.js serves the desktop website.
+## What runs today
 
-See [decision 001](../decisions/001-workspace.md).
+Version 0.1.0 has two sample screens. Android and iOS use React Native and Expo Router. The desktop site uses Next.js App Router and Tailwind CSS. Both read the application name, version and sample count formatter from `@hoard/domain`. Strict TypeScript, pnpm workspaces and Vitest keep the package independent of UI frameworks. GitHub Actions checks both apps. [Local Supabase](../../supabase/README.md) supports isolated PostgreSQL and pgTAP checks. Neither app connects to it.
+
+## Accepted direction
+
+Collectors will read one shared catalogue. Restricted editors manage publication facts. Each collector controls only their personal records and photographs. Authenticated access, composite owner keys and RLS from the first migration will enforce that boundary. The domain will derive recommendations separately from ownership using ordinary values supplied by platform adapters.
+
+Step 2C will establish schema foundations and database CI. Step 9 will add mobile SQLite, offline lookup and writes, replay and conflict handling. Preserve unsynchronised work during recovery. No application migrations, authentication, scanning, sync or production deployment exist yet.
+
+## Diagram guide
+
+| View | Question |
+| --- | --- |
+| [System context](diagrams/system-context.md) | Who uses each interface? |
+| [Application architecture](diagrams/application-architecture.md) | Which parts are shared or planned? |
+| [Catalogue model](diagrams/catalogue-model.md) | How do titles become identifiable issues? |
+| [Personal data](diagrams/personal-data-model.md) | How do copies, purchases, rights and refunds relate? |
+| [Security boundaries](diagrams/security-boundaries.md) | Where will access be checked? |
+| [Offline synchronisation](diagrams/offline-synchronisation.md) | How will offline work survive conflicts? |
+| [Collection decisions](diagrams/collection-decisions.md) | How will a scan turn into advice? |
+| [Acquisition lifecycle](diagrams/acquisition-lifecycle.md) | When does a copy count? |
+| [Deployment](diagrams/deployment.md) | What runs locally and what is planned? |
+
+## Specifications and decisions
+
+- [Database specification](database.md) · [Collection rules and examples](collection-rules.md) · [Security, recovery and testing](database-operations.md)
+- [ADR 001 · Workspace](../decisions/001-workspace.md) · [ADR 002 · CI](../decisions/002-ci.md) · [ADR 003 · Database](../decisions/003-database.md)

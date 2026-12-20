@@ -73,8 +73,8 @@ Run `pnpm coverage` to execute the domain tests with Vitest V8. Read statement, 
 3. For a stale lockfile, review manifest changes and regenerate with the pinned pnpm if intentional. Review the diff and repeat the frozen install. For an Expo mismatch, inspect the expected versions in `pnpm expo:check` before changing dependencies.
 4. For a network or runner interruption, retry the failed job. After the workflow reaches the default branch, use Actions → CI → Run workflow to check a selected branch manually.
 
-## Step 2B · Database design for review
+## Architecture and database development
 
-The applications still use sample data. No remote project or application migrations are required. Review the [schema and Mermaid diagram](docs/architecture/database.md), [collection rules and acceptance examples](docs/architecture/collection-rules.md), [security, offline recovery and database tests](docs/architecture/database-operations.md) and [open decisions](docs/decisions/003-database.md).
+Start with the [architecture overview and diagram index](docs/architecture/overview.md). The applications still use sample data. No remote project or application migrations are required. Review the [schema and Mermaid diagram](docs/architecture/database.md), [collection rules and acceptance examples](docs/architecture/collection-rules.md), [security, offline recovery and database tests](docs/architecture/database-operations.md) and [accepted and deferred decisions](docs/decisions/003-database.md).
 
-Follow the [local Supabase guide](supabase/README.md) to start the development stack, inspect Studio, run the transactional pgTAP smoke test and stop the containers. This optional local check runs separately from application CI.
+Follow the [local Supabase guide](supabase/README.md) to start the development stack, inspect Studio, run the transactional pgTAP smoke test and stop the containers. Docker is optional for application work. Use `sh supabase/local.sh start` for the local-only database and `sh supabase/local.sh stop` afterwards. Database CI starts in Step 2C.

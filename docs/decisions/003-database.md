@@ -1,21 +1,19 @@
-# 003 · Catalogue, copies and local database boundary
+# 003 · Catalogue, ownership and offline boundaries
 
-Proposed for Step 2B. Approval is pending. See the [specification and ER diagram](../architecture/database.md).
+**Accepted in Step 2B.1 at architecture level.** [Schema details](../architecture/database.md) remain a design specification. No migrations have been applied.
 
-A scan must distinguish an exact issue from an acceptable substitute. Share titles and issue facts across collectors. Keep publisher terminology and optional normalisation on a variant. Let the release join it to a format only when an actual issue exists. Keep publication plans and negative evidence at title-variant scope. This avoids phantom purchases and range-wide assumptions.
+## Accepted
 
-Store user decisions separately from commitments, copies, rights and money. One copy per row preserves storage location and duplicate counts. A digital claim can be fulfilled exactly once. Goals derive recommendations at read time so a preference change cannot erase purchases or history.
+- Share the catalogue across collectors. Keep product, variant, format and release distinct. Extensible classifications and optional normalised variant categories support filtering while preserving publisher wording. Publication evidence is title-specific. A confirmed absence creates no release.
+- Preserve stable issue keys and historical identifiers. Identical reprints, typo fixes and an ISBN change alone need no new issue. Distinct covers, languages, formats and substantial revisions require separate releases. A new game edition normally merits a new product. Optional BCP 47 tags represent known languages. Reprints and translations do not multiply ordinary goal slots.
+- Keep user decisions separate from ownership, commitments and digital rights. Allow multiple copies and independent physical and digital requirements. Resolve intent by release, product plus medium, product, highest-priority applicable goal, then unclassified. Wanted does not authorise substitution. See [collection rules](../architecture/collection-rules.md).
+- Keep a current lifecycle state per copy, original receipt and purchase evidence, and optional latest transition date and reason. Only owned fulfils a slot. Former copies remain searchable. A cancellation is not previous ownership. A full event log is unnecessary.
+- Preserve multi-item transaction totals. Record each repayment independently in the original currency. Partial and full refunds change net expenditure only. The proposed 27th table, refunds, supports multiple dated repayments without overwriting earlier ones.
+- Distinguish physical inclusion from overlapping or related content. Neither automatically transfers ownership or purchase cost to a separate release.
+- Require authenticated catalogue reads, restricted administration, composite owner references and RLS from the first application migration. Keep photographs private and credentials out of clients.
+- Step 2C covers stable IDs, server timestamps, versions, deletion handling, owner boundaries and disposable database CI. Docker supports local database testing only. Application development, builds and production do not depend on Docker Desktop.
+- Offline-first mobile design must preserve unsent drafts during recovery. SQLite, the change journal, mutation receipts and conflict resolution belong to Step 9.
 
-Use a version-pinned CLI through pnpm dlx for development only. Keep the shared TypeScript domain independent of Supabase. Prove database testing locally before adding any migration or CI dependency.
+## Deferred or proposed details
 
-## Owner decisions before migrations
-
-| Question | Proposed default | Alternative or consequence |
-| --- | --- | --- |
-| What distinguishes issues? | An editorial issue key per variant and format, one primary type, one optional category. Treat Leatherette as collector only when justified for that title. | Separate territory, language and imprint fields or multiple categories if filtering requires them. |
-| How granular is publication evidence? | Latest sourced decision per title-specific variant. | Append-only evidence history and format-specific plans if decisions may differ across media. |
-| How should goals interact? | Lowest priority number wins recommendations. Report progress independently, count both media separately and exclude unconfirmed slots from published totals. | Combine goals or count unknowns as gaps. Decide whether an explicit wanted choice should also count as an acceptable substitute. |
-| How should boxes count? | An includes_product link describes an actual component. overlaps_content means shared text or material. Neither grants ownership. | Later add release-level component IDs, quantity, provenance and opt-in confirmation for exact included releases. Show “available in box” separately. Never double-count cost or infer a standalone purchase. Propagation remains unapproved. |
-| How much transaction history? | Current state per unit with optional line price, no automatic currency conversion. | Add event history for returns, transfers, partial refunds or prior ownership if needed. |
-| Who reads the catalogue? | Signed-in collectors, controlled editorial writes and private photos. | Public reads require licensing and a separate publication review. |
-| How long can devices be offline? | Explicit expiry and snapshot recovery with preserved drafts. | Choose retention, account purge and conflict resolution policy before implementing a journal. |
+Review retention in Step 9 with actual usage. No arbitrary expiry or short purge window is authorised. The journal ordering mechanism remains a proposal. Language ranking, release-level component quantities, richer evidence history and any future ownership propagation require separate review. The refund table shape and over-refund guard are implementation proposals. No general ledger, public contribution workflow or new hosting integration is approved here.
