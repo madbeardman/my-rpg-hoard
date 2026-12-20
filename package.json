@@ -1,0 +1,23 @@
+{
+  "name": "my-rpg-hoard",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@10.25.0",
+  "engines": {
+    "node": "^24.3.0"
+  },
+  "scripts": {
+    "mobile": "pnpm --filter mobile start",
+    "web": "pnpm --filter web dev",
+    "test": "pnpm --filter @hoard/domain test",
+    "lint": "eslint apps packages",
+    "typecheck": "pnpm -r typecheck",
+    "build": "pnpm --filter web build"
+  },
+  "devDependencies": {
+    "typescript": "~6.0.3",
+    "eslint": "^10",
+    "@next/eslint-plugin-next": "16.5.3",
+    "typescript-eslint": "^8"
+  }
+}

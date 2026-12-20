@@ -1,0 +1,10 @@
+{
+  "expo": {
+    "name": "My RPG Hoard",
+    "slug": "my-rpg-hoard",
+    "version": "0.1.0",
+    "platforms": ["android", "ios"],
+    "userInterfaceStyle": "automatic",
+    "plugins": ["expo-router"]
+  }
+}
