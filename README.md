@@ -8,7 +8,7 @@ Help RPG collectors check what they own, need or want while shopping at conventi
 - apps/web — Next.js App Router and Tailwind CSS
 - packages/domain — shared strict TypeScript and Vitest tests
 - docs/architecture and docs/decisions — [overview](docs/architecture/overview.md) and [rationale](docs/decisions/001-workspace.md)
-- .github/workflows — reserved for future automation
+- .github/workflows — [continuous integration](.github/workflows/ci.yml)
 
 ## Setup
 
@@ -40,3 +40,35 @@ Use separate terminals for simultaneous servers. Stop each with Control-C. Open 
 3. Double-click [startmobile.command](startmobile.command) in Finder or run `./startmobile.command`. The launcher selects Node with nvm and starts an internet-accessible Expo tunnel. Keep the QR code private and press Control-C in Terminal when finished. For direct LAN access on the same Wi-Fi, use `pnpm mobile` instead. If the terminal targets a development build, press S to switch to Expo Go.
 4. In Expo Go tap Scan QR code, allow camera access and scan the terminal code. Keep Metro running.
 5. Confirm My RPG Hoard, the tagline, Development, Version 0.1.0 and 0 products appear. Toggle Android Dark theme and increase font size. Check that all text remains reachable and clears the system bars.
+
+## Continuous integration
+
+GitHub Actions runs [CI](.github/workflows/ci.yml) on pushes to main, pull requests targeting main and manual dispatches. The Quality gates job runs on Ubuntu 24.04 with a 20-minute timeout. A newer run for the same event and ref cancels the earlier one. See [decision 002](docs/decisions/002-ci.md).
+
+To reproduce the job, run these commands from the repository root in order. Stop at the first failure.
+
+```sh
+nvm use
+export CI=true EXPO_NO_TELEMETRY=1 NEXT_TELEMETRY_DISABLED=1
+pnpm install --frozen-lockfile
+pnpm lint
+pnpm typecheck
+pnpm coverage
+pnpm build
+pnpm expo:check
+pnpm bundle:android
+pnpm bundle:ios
+```
+
+Use a fresh terminal for interactive development after setting CI. ESLint and strict TypeScript check the workspace. The web build compiles Next.js for production. Expo checks installed dependencies against its SDK and exports both mobile bundles into separate directories under apps/mobile/dist. These checks require no signing, native compilation, device or Expo login. Keep the Pixel smoke test for runtime behaviour.
+
+### Domain coverage
+
+Run `pnpm coverage` to execute the domain tests with Vitest V8. Read statement, branch, function and line coverage in the terminal or open `packages/domain/coverage/index.html` for source details. Coverage includes untested TypeScript under src and excludes tests, declarations, generated code and build output. No minimum percentage is enforced. Use `pnpm test` for a quick run without reporting.
+
+### Investigating a failure
+
+1. In GitHub, open Actions → CI, select the run for the expected commit and expand the first failed step in Quality gates. Later checks may be skipped.
+2. Compare `node -v` and `pnpm -v` with .nvmrc and the root packageManager field. Reproduce the failing step locally after the frozen install.
+3. For a stale lockfile, review manifest changes and regenerate with the pinned pnpm if intentional. Review the diff and repeat the frozen install. For an Expo mismatch, inspect the expected versions in `pnpm expo:check` before changing dependencies.
+4. For a network or runner interruption, retry the failed job. After the workflow reaches the default branch, use Actions → CI → Run workflow to check a selected branch manually.

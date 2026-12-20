@@ -12,7 +12,11 @@
     "test": "pnpm --filter @hoard/domain test",
     "lint": "eslint apps packages",
     "typecheck": "pnpm -r typecheck",
-    "build": "pnpm --filter web build"
+    "build": "pnpm --filter web build",
+    "coverage": "pnpm --filter @hoard/domain test --coverage",
+    "expo:check": "pnpm --filter mobile exec expo install --check",
+    "bundle:android": "pnpm --filter mobile exec expo export --platform android --output-dir dist/android",
+    "bundle:ios": "pnpm --filter mobile exec expo export --platform ios --output-dir dist/ios"
   },
   "devDependencies": {
     "typescript": "~6.0.3",
