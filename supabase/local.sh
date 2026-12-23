@@ -22,7 +22,14 @@ case "${1:-}" in
     cli start -x gotrue,realtime,storage-api,imgproxy,mailpit,edge-runtime,logflare,vector,supavisor
     ;;
   stop) cli stop ;;
+  migrate) cli migration up ;;
+  discard-test)
+    # Only a generated verification copy can opt into removal of its temporary volumes.
+    printf '%s\n' "${2:-}" | grep -Eq '^hoard-test-[0-9a-f]{16}$' || exit 2
+    grep -Fq "\"project_id\": \"${2}\"" supabase/config.jsonc || exit 2
+    cli stop --project-id "$2" --no-backup
+    ;;
   test) cli test db ;;
   status) cli status ;;
-  *) echo 'Usage: sh supabase/local.sh start|test|status|stop' >&2; exit 2 ;;
+  *) echo 'Usage: sh supabase/local.sh start|migrate|test|status|stop' >&2; exit 2 ;;
 esac

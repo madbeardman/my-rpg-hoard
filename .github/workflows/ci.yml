@@ -49,3 +49,18 @@ jobs:
         run: pnpm bundle:android
       - name: iOS JavaScript bundle
         run: pnpm bundle:ios
+
+  database:
+    name: Database integrity and isolation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - name: Apply clean migrations, verify localhost bindings, run pgTAP and race tests
+        run: python3 supabase/tests/verify.py

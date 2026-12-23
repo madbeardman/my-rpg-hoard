@@ -1,6 +1,6 @@
 # Shared catalogue
 
-Planned · Products can span editions and ranges. A variant can have evidence without any actual issue. Language and identifiers belong to releases. See [constraints](../database.md).
+Implemented locally · Products can span editions and ranges. A variant can have evidence without any actual issue. Language and identifiers belong to releases. See [constraints](../database.md).
 
 ```mermaid
 erDiagram

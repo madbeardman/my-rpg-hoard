@@ -1,6 +1,6 @@
 # What should the collector see?
 
-Decision rules for the planned implementation for [the database specification](database.md). Evaluate against the current owner's live data and a consistent catalogue snapshot. Keep these as pure domain decisions over ordinary values, independent of database clients. Return facts, recommendation, reasons and evidence separately.
+The [database](database.md) stores these facts. Recommendation and completeness calculation remain planned domain work. Evaluate against the current owner's live data and a consistent catalogue snapshot. Keep these as pure domain decisions over ordinary values, independent of database clients. Return facts, recommendation, reasons and evidence separately.
 
 ## A scan in a shop
 
@@ -31,10 +31,23 @@ Apply the first explicit preference in this order — exact release, product for
 
 For active goals construct the denominator as follows.
 
-1. Take distinct products in the edition or range, intersecting selected_titles with goal_titles. Physical and digital title scopes require a known published issue of that medium. Include historical issues. Keep announcements, unresolved evidence and cancelled-only titles outside the published denominator with separate counts. A published issue has a past or present published_on or current, out_of_print or discontinued status. Reject future publication dates paired with already-published states.
+1. Take distinct products in the edition or range, intersecting selected_titles with goal_titles. Physical and digital title scopes require a known published issue of that medium. Include historical issues. Keep announcements, crowdfunding, preorder, unresolved evidence and cancelled-only titles outside the published denominator with separate counts. Prepublication labels alone do not imply publication. A published issue has a past or present published_on or current, out_of_print or discontinued status. Reject future publication dates paired with already-published states.
 2. For any variant, one eligible version satisfies a title. For preferred, count preferred copies first, then permitted alternatives. For exclusive, accept only selected variants. For all_variants enumerate one requirement per published variant, never per reprint. Apply preferences before finalising requirements. Explicit not_interested excludes that candidate, excluding a slot only when all candidates are deliberately excluded. Report exclusions separately. Explicit needed on an otherwise excluded release creates an individual target. Wanted or interested changes the recommendation without adding a mandatory slot. An explicitly accepted alternative via needed can fulfil the title slot if owned, without rewriting the goal. Standalone targets outside that goal remain separate.
 3. Physical_only or digital_only requires one copy of that medium. Either needs one of the two. Both requires an acceptable copy in **each** medium, potentially different variants for title-level goals. If one required medium is undocumented, mark the slot unresolved. Physical_with_complimentary counts physical completion and separately tracks outstanding free digital rights. It never implies digital ownership or a requirement to buy a PDF.
-4. For each slot count at most once even with duplicates. Group reprints and translations into the same requirement for that title or variant and required medium. Only currently owned qualifying holdings fulfil it. Mark an unfilled confirmed requirement missing when no commitment or right is pending. Separate previous ownership from that gap. Label acceptable alternatives explicitly and distinguish them from preferred copies. Show fulfilled / eligible published slots, plus unresolved, excluded, announced and pending counts with reasons. Pending can overlap missing. Example — two identical books and an ordered third title against three titles yield 1/3 with one pending. An empty denominator means no eligible releases, never 100%. Do not declare completion with unresolved requirements. Paused and stopped goals retain progress without prompting purchases. Unclassified goals make no recommendation.
+4. For each slot count at most once even with duplicates. Group reprints and translations into the same requirement for that title or variant and required medium. Only currently owned qualifying holdings fulfil it. Mark an unfilled confirmed requirement missing when no commitment or right is pending. Separate previous ownership from that gap. Label acceptable alternatives explicitly and distinguish them from preferred copies. Show fulfilled / eligible published slots, plus unresolved, excluded, announced and pending counts with reasons. Outstanding equals missing plus pending. These sets never overlap. Example — two identical books and an ordered third title against three titles yield 1/3 with one pending. An empty denominator means no eligible releases, never 100%. Do not declare completion with unresolved requirements. Paused and stopped goals retain progress without prompting purchases. Unclassified goals make no recommendation.
+
+### Counting requirements
+
+| Category | Meaning |
+| --- | --- |
+| Fulfilled | A qualifying copy is currently owned. Duplicates count once. |
+| Outstanding | A confirmed requirement is unfulfilled. |
+| Pending | Outstanding with a qualifying order, pledge, awaiting-release acquisition or unfulfilled digital right. |
+| Missing | Outstanding with none of those commitments or rights. |
+| Unresolved | Eligibility or publication evidence still needs clarification. Never label this missing. |
+| Excluded | Deliberately outside the requirement. |
+
+The denominator is fulfilled plus outstanding. Report unresolved and excluded counts separately. Former ownership is informational only. Wanted never authorises substitution.
 
 ## Variant evidence
 
@@ -70,3 +83,5 @@ See the [decision flow](diagrams/collection-decisions.md) and [acquisition lifec
 | Own the French issue | French and English issues of one variant are distinct releases. Owning French fulfils 1/1 language-neutral requirement. English scan still reports zero exact copies. |
 | Want Standard but collect Sketch exclusively | Standard can be wanted and even owned without satisfying Sketch. Show Wanted for Standard and missing Sketch until an eligible copy is owned. |
 | Own a Dragonbane box | Show overlapping content where documented. The separate hardcover remains unowned and gets no portion of the box price. |
+| Crowdfunding without a pledge | A campaign is visible. No personal pledge or published requirement is inferred. An explicit pledge adds a commitment, not a copy. |
+| Preorder without a release date | Show preorder availability separately from any personal order. Once published, a qualifying outstanding order is pending. Without an order or other qualifying right the confirmed gap is missing. |

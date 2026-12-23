@@ -1,6 +1,6 @@
 # Collection decisions
 
-Planned. [Rules and examples](../collection-rules.md) govern both flows. Run them independently for the selected release and present the results together.
+Planned domain logic over implemented records. [Rules and examples](../collection-rules.md) govern both flows. Run them independently for the selected release and present the results together.
 
 ## Identification and facts
 
@@ -41,4 +41,19 @@ flowchart TD
   D --> J
 ```
 
-Wanted alone never changes eligibility. Explicit overrides and exclusions follow the written rules. Pending orders suppress duplicate prompts without completing a slot.
+## Count each slot once
+
+```mermaid
+flowchart TD
+  A{Deliberately outside goal} -->|Yes| B[Excluded]
+  A -->|No| C{Eligibility and publication resolved}
+  C -->|No| D[Unresolved]
+  C -->|Yes| E{Qualifying currently owned copy}
+  E -->|Yes| F[Fulfilled]
+  E -->|No| G[Outstanding]
+  G --> H{Qualifying commitment or right}
+  H -->|Yes| I[Pending]
+  H -->|No| J[Missing]
+```
+
+Historical ownership is informational. Crowdfunding and preorder alone create no personal commitment. Wanted alone never changes eligibility. Explicit overrides and exclusions follow the written rules. Pending orders suppress duplicate prompts without completing a slot.

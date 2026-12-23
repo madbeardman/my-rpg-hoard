@@ -4,13 +4,13 @@ A collector in a shop needs to know what they own, what is on order and whether 
 
 ## What runs today
 
-Version 0.1.0 has two sample screens. Android and iOS use React Native and Expo Router. The desktop site uses Next.js App Router and Tailwind CSS. Both read the application name, version and sample count formatter from `@hoard/domain`. Strict TypeScript, pnpm workspaces and Vitest keep the package independent of UI frameworks. GitHub Actions checks both apps. [Local Supabase](../../supabase/README.md) supports isolated PostgreSQL and pgTAP checks. Neither app connects to it.
+Version 0.1.0 has two sample screens. Android and iOS use React Native and Expo Router. The desktop site uses Next.js App Router and Tailwind CSS. Both read the application name, version and sample count formatter from `@hoard/domain`. Strict TypeScript, pnpm workspaces and Vitest keep the package independent of UI frameworks. GitHub Actions checks both apps. [Local Supabase](../../supabase/README.md) runs the 27-table PostgreSQL model with RLS, versioned writes and isolated pgTAP and concurrency checks. The workflow includes a separate database job. Neither app connects to it.
 
-## Accepted direction
+## Access and future work
 
-Collectors will read one shared catalogue. Restricted editors manage publication facts. Each collector controls only their personal records and photographs. Authenticated access, composite owner keys and RLS from the first migration will enforce that boundary. The domain will derive recommendations separately from ownership using ordinary values supplied by platform adapters.
+Collectors will read one shared catalogue. Restricted editors manage publication facts. Each collector controls only their personal records and photographs. Database grants, composite owner keys and RLS enforce this boundary. Application sign-in remains future work. The domain will derive recommendations separately from ownership using ordinary values supplied by platform adapters.
 
-Step 2C will establish schema foundations and database CI. Step 9 will add mobile SQLite, offline lookup and writes, replay and conflict handling. Preserve unsynchronised work during recovery. No application migrations, authentication, scanning, sync or production deployment exist yet.
+Step 2C implements the [schema and write operations](database-operations.md). Step 9 will add mobile SQLite, offline lookup and writes, replay and conflict handling. Preserve unsynchronised work during recovery. No client authentication, scanning, sync or production deployment exists yet.
 
 ## Diagram guide
 

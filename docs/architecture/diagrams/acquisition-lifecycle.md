@@ -1,6 +1,6 @@
 # Acquisition lifecycle
 
-Planned. Each diagram is a view of the same [holding or entitlement](../database.md). Refunds are separate purchase records. No transition records a repayment.
+Implemented in the database. Historical imports may start directly in a former state. Each diagram is a view of the same [holding or entitlement](../database.md). Refunds are separate purchase records. No transition records a repayment.
 
 ## Physical acquisition
 

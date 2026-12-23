@@ -1,6 +1,6 @@
 # Development and deployment
 
-GitHub Actions currently tests and bundles. No deployment workflow exists. Docker is optional for local database work and absent from both application builds.
+The CI workflow defines separate application and disposable database jobs. No deployment workflow exists. Docker is optional for local database work and absent from both application builds.
 
 ```mermaid
 flowchart TB
@@ -11,6 +11,8 @@ flowchart TB
     Mac -->|Optional database testing| Docker[Docker Desktop and local Supabase]
     Mac --> GH[GitHub]
     GH --> CI[GitHub Actions quality gates]
+    CI --> QA[Application tests and bundles]
+    CI --> DB[Disposable Supabase tests]
   end
   subgraph Future
     V[Vercel web app] --> S[Hosted Supabase]

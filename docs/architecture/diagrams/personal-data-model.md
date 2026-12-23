@@ -1,6 +1,6 @@
 # Personal records
 
-Planned · users denotes auth.users. Each private child also matches its parent on user_id. Optional endpoints reflect exclusive target choices. Refunds belong to a purchase independently of copies. See [constraints](../database.md).
+Implemented locally · users denotes auth.users. Each private child also matches its parent on user_id. Optional endpoints reflect exclusive target choices. Refunds belong to a purchase independently of copies. See [constraints](../database.md).
 
 ```mermaid
 erDiagram

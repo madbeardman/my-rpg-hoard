@@ -1,6 +1,6 @@
 # Offline synchronisation
 
-Step 9 proposal. Step 2C only prepares [database foundations](../database-operations.md). No network is needed for the first two sequences.
+Step 9 proposal. Step 2C implements [database foundations](../database-operations.md) only. No network is needed for the first two sequences.
 
 ## Offline barcode lookup
 
